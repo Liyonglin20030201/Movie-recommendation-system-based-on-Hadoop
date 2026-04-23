@@ -54,6 +54,7 @@ public class ApiResponse<T> implements Serializable {
         return ApiResponse.<T>builder()
                 .success(true)
                 .message("Success")
+                .data((T) data)
                 .count(data.size())
                 .timestamp(System.currentTimeMillis())
                 .build();

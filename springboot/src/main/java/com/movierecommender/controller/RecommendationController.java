@@ -25,21 +25,38 @@ public class RecommendationController {
     private RecommendationService recommendationService;
 
     @GetMapping("/user/{userId}")
-    public ResponseEntity<ApiResponse<List<Recommendation>>> getRecommendationsByUserId(
+    public ResponseEntity<ApiResponse<Map<String, Object>>> getRecommendationsByUserId(
             @PathVariable Integer userId,
-            @RequestParam(value = "limit", required = false, defaultValue = "10") Integer limit) {
+            @RequestParam(value = "page", required = false) Integer page,
+            @RequestParam(value = "size", required = false, defaultValue = "10") Integer size,
+            @RequestParam(value = "limit", required = false) Integer limit) {
         
-        logger.info("Getting recommendations for user: {}, limit: {}", userId, limit);
+        logger.info("Getting recommendations for user: {}, page: {}, size: {}, limit: {}", userId, page, size, limit);
         
         try {
             List<Recommendation> recommendations;
-            if (limit != null && limit > 0) {
+            int totalCount;
+            Map<String, Object> result = new HashMap<>();
+            
+            if (page != null && page > 0) {
+                recommendations = recommendationService.getRecommendationsByUserId(userId, page, size);
+                totalCount = recommendationService.getTotalRecommendationsCount(userId);
+                result.put("currentPage", page);
+                result.put("pageSize", size);
+                result.put("totalPages", (int) Math.ceil((double) totalCount / size));
+            } else if (limit != null && limit > 0) {
                 recommendations = recommendationService.getRecommendationsByUserIdWithLimit(userId, limit);
+                totalCount = recommendations.size();
+                result.put("limit", limit);
             } else {
                 recommendations = recommendationService.getRecommendationsByUserId(userId);
+                totalCount = recommendations.size();
             }
             
-            ApiResponse<List<Recommendation>> response = ApiResponse.success(recommendations);
+            result.put("recommendations", recommendations);
+            result.put("totalCount", totalCount);
+            
+            ApiResponse<Map<String, Object>> response = ApiResponse.success(result);
             response.setCount(recommendations.size());
             
             return ResponseEntity.ok(response);
