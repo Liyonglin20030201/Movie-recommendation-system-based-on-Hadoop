@@ -1,0 +1,709 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>电影推荐系统 - Movie Recommendation System</title>
+    <script src="https://unpkg.com/vue@3/dist/vue.global.js"></script>
+    <script src="https://unpkg.com/axios/dist/axios.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            text-align: center;
+            color: white;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            font-size: 2.5rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.3);
+        }
+
+        .header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+        }
+
+        .card {
+            background: white;
+            border-radius: 16px;
+            box-shadow: 0 10px 40px rgba(0,0,0,0.2);
+            padding: 30px;
+            margin-bottom: 20px;
+        }
+
+        .card-title {
+            font-size: 1.3rem;
+            color: #333;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .card-title .icon {
+            width: 32px;
+            height: 32px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 8px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            color: white;
+            font-weight: bold;
+        }
+
+        .search-section {
+            display: flex;
+            gap: 15px;
+            align-items: center;
+            flex-wrap: wrap;
+        }
+
+        .input-group {
+            display: flex;
+            flex-direction: column;
+            gap: 8px;
+        }
+
+        .input-group label {
+            font-size: 0.9rem;
+            color: #666;
+            font-weight: 500;
+        }
+
+        .input-group input,
+        .input-group select {
+            padding: 12px 16px;
+            border: 2px solid #e0e0e0;
+            border-radius: 10px;
+            font-size: 1rem;
+            transition: border-color 0.3s, box-shadow 0.3s;
+            min-width: 150px;
+        }
+
+        .input-group input:focus,
+        .input-group select:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.2);
+        }
+
+        .btn {
+            padding: 12px 32px;
+            border: none;
+            border-radius: 10px;
+            font-size: 1rem;
+            font-weight: 600;
+            cursor: pointer;
+            transition: all 0.3s;
+            display: inline-flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .btn-primary {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .btn-primary:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-primary:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+
+        .btn-secondary {
+            background: #f5f5f5;
+            color: #333;
+        }
+
+        .btn-secondary:hover {
+            background: #e0e0e0;
+        }
+
+        .tabs {
+            display: flex;
+            gap: 10px;
+            margin-bottom: 20px;
+            flex-wrap: wrap;
+        }
+
+        .tab {
+            padding: 10px 20px;
+            background: #f5f5f5;
+            border: none;
+            border-radius: 10px;
+            font-size: 0.95rem;
+            font-weight: 500;
+            cursor: pointer;
+            transition: all 0.3s;
+        }
+
+        .tab:hover {
+            background: #e0e0e0;
+        }
+
+        .tab.active {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+        }
+
+        .table-container {
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+        }
+
+        th, td {
+            padding: 14px 16px;
+            text-align: left;
+            border-bottom: 1px solid #eee;
+        }
+
+        th {
+            background: #f8f9fa;
+            font-weight: 600;
+            color: #333;
+            font-size: 0.9rem;
+        }
+
+        td {
+            color: #555;
+        }
+
+        tr:hover td {
+            background: #fafafa;
+        }
+
+        .rank-badge {
+            display: inline-flex;
+            align-items: center;
+            justify-content: center;
+            width: 28px;
+            height: 28px;
+            border-radius: 50%;
+            font-weight: bold;
+            font-size: 0.85rem;
+        }
+
+        .rank-1 { background: linear-gradient(135deg, #ffd700 0%, #ffb700 100%); color: white; }
+        .rank-2 { background: linear-gradient(135deg, #c0c0c0 0%, #a0a0a0 100%); color: white; }
+        .rank-3 { background: linear-gradient(135deg, #cd7f32 0%, #a0522d 100%); color: white; }
+        .rank-default { background: #e9ecef; color: #666; }
+
+        .score-bar {
+            height: 8px;
+            background: #e9ecef;
+            border-radius: 4px;
+            overflow: hidden;
+            min-width: 100px;
+        }
+
+        .score-bar-fill {
+            height: 100%;
+            background: linear-gradient(90deg, #667eea 0%, #764ba2 100%);
+            border-radius: 4px;
+            transition: width 0.5s ease;
+        }
+
+        .loading {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            padding: 60px 20px;
+            color: #666;
+        }
+
+        .spinner {
+            width: 40px;
+            height: 40px;
+            border: 3px solid #e9ecef;
+            border-top-color: #667eea;
+            border-radius: 50%;
+            animation: spin 1s linear infinite;
+            margin-bottom: 15px;
+        }
+
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+
+        .error {
+            background: #fff5f5;
+            border: 1px solid #fecaca;
+            color: #dc2626;
+            padding: 16px 20px;
+            border-radius: 10px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .empty {
+            text-align: center;
+            padding: 60px 20px;
+            color: #999;
+        }
+
+        .empty .icon {
+            font-size: 3rem;
+            margin-bottom: 15px;
+        }
+
+        .stats-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 20px;
+        }
+
+        .stat-card {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 25px;
+            border-radius: 16px;
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 2.5rem;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+
+        .stat-label {
+            font-size: 0.9rem;
+            opacity: 0.9;
+        }
+
+        .movie-title {
+            font-weight: 500;
+            color: #333;
+        }
+
+        .movie-genres {
+            font-size: 0.85rem;
+            color: #888;
+            margin-top: 4px;
+        }
+
+        @media (max-width: 768px) {
+            .header h1 {
+                font-size: 1.8rem;
+            }
+
+            .search-section {
+                flex-direction: column;
+                align-items: stretch;
+            }
+
+            .input-group {
+                width: 100%;
+            }
+
+            .btn {
+                width: 100%;
+                justify-content: center;
+            }
+
+            .stats-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div id="app">
+        <div class="container">
+            <div class="header">
+                <h1>🎬 电影推荐系统</h1>
+                <p>基于Hadoop的协同过滤推荐引擎</p>
+            </div>
+
+            <div class="card" v-if="stats">
+                <div class="card-title">
+                    <span class="icon">📊</span>
+                    系统统计
+                </div>
+                <div class="stats-grid">
+                    <div class="stat-card">
+                        <div class="stat-value">{{ stats.total_users || 0 }}</div>
+                        <div class="stat-label">用户总数</div>
+                    </div>
+                    <div class="stat-card">
+                        <div class="stat-value">{{ stats.total_recommendations || 0 }}</div>
+                        <div class="stat-label">推荐结果总数</div>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="card-title">
+                    <span class="icon">🔍</span>
+                    个性化推荐
+                </div>
+                <div class="search-section">
+                    <div class="input-group">
+                        <label>选择用户ID</label>
+                        <select v-model="selectedUserId" @change="getRecommendations">
+                            <option value="">-- 请选择 --</option>
+                            <option v-for="id in userIds" :key="id" :value="id">{{ id }}</option>
+                        </select>
+                    </div>
+                    <div class="input-group">
+                        <label>或输入用户ID</label>
+                        <input type="number" v-model="userIdInput" placeholder="输入用户ID" min="1">
+                    </div>
+                    <div class="input-group">
+                        <label>推荐数量</label>
+                        <select v-model="limit">
+                            <option value="5">5条</option>
+                            <option value="10" selected>10条</option>
+                            <option value="20">20条</option>
+                        </select>
+                    </div>
+                    <div style="margin-top: 24px;">
+                        <button class="btn btn-primary" @click="getRecommendations" :disabled="loading">
+                            <span v-if="loading">加载中...</span>
+                            <span v-else>获取推荐</span>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <div class="card">
+                <div class="tabs">
+                    <button class="tab" :class="{ active: activeTab === 'recommendations' }" @click="activeTab = 'recommendations'">
+                        🎯 个性化推荐
+                    </button>
+                    <button class="tab" :class="{ active: activeTab === 'topRated' }" @click="activeTab = 'topRated'; getTopRated()">
+                        ⭐ 高评分电影
+                    </button>
+                    <button class="tab" :class="{ active: activeTab === 'popular' }" @click="activeTab = 'popular'; getPopular()">
+                        🔥 热门电影
+                    </button>
+                </div>
+
+                <div v-if="loading" class="loading">
+                    <div class="spinner"></div>
+                    <div>正在加载数据...</div>
+                </div>
+
+                <div v-else-if="error" class="error">
+                    <span>❌</span>
+                    <span>{{ error }}</span>
+                </div>
+
+                <div v-else-if="activeTab === 'recommendations'">
+                    <div v-if="recommendations.length === 0" class="empty">
+                        <div class="icon">🎥</div>
+                        <div>暂无推荐数据，请选择用户并点击"获取推荐"</div>
+                    </div>
+                    <div v-else class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>排名</th>
+                                    <th>电影ID</th>
+                                    <th>推荐分数</th>
+                                    <th>用户ID</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="rec in recommendations" :key="rec.movie_id">
+                                    <td>
+                                        <span class="rank-badge" :class="getRankClass(rec.rank)">
+                                            {{ rec.rank }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="movie-title">{{ rec.movie_id }}</span>
+                                        <div v-if="rec.title" class="movie-title">{{ rec.title }}</div>
+                                        <div v-if="rec.genres" class="movie-genres">{{ rec.genres }}</div>
+                                    </td>
+                                    <td>
+                                        <div style="display: flex; align-items: center; gap: 10px;">
+                                            <span style="font-weight: 600; color: #667eea;">{{ rec.score.toFixed(2) }}</span>
+                                            <div class="score-bar" style="flex: 1;">
+                                                <div class="score-bar-fill" :style="{ width: getScorePercentage(rec.score) + '%' }"></div>
+                                            </div>
+                                        </div>
+                                    </td>
+                                    <td>{{ rec.user_id }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div v-else-if="activeTab === 'topRated'">
+                    <div v-if="topRatedMovies.length === 0" class="empty">
+                        <div class="icon">⭐</div>
+                        <div>暂无高评分电影数据</div>
+                    </div>
+                    <div v-else class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>排名</th>
+                                    <th>电影ID</th>
+                                    <th>平均评分</th>
+                                    <th>评价人数</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="(movie, index) in topRatedMovies" :key="movie.movie_id">
+                                    <td>
+                                        <span class="rank-badge" :class="getRankClass(index + 1)">
+                                            {{ index + 1 }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="movie-title">{{ movie.movie_id }}</span>
+                                        <div v-if="movie.title" class="movie-title">{{ movie.title }}</div>
+                                    </td>
+                                    <td>
+                                        <span style="font-weight: 600; color: #667eea;">{{ movie.avg_rating ? movie.avg_rating.toFixed(2) : 'N/A' }}</span>
+                                    </td>
+                                    <td>{{ movie.rating_count || 'N/A' }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+
+                <div v-else-if="activeTab === 'popular'">
+                    <div v-if="popularMovies.length === 0" class="empty">
+                        <div class="icon">🔥</div>
+                        <div>暂无热门电影数据</div>
+                    </div>
+                    <div v-else class="table-container">
+                        <table>
+                            <thead>
+                                <tr>
+                                    <th>排名</th>
+                                    <th>电影ID</th>
+                                    <th>评价人数</th>
+                                    <th>平均评分</th>
+                                </tr>
+                            </thead>
+                            <tbody>
+                                <tr v-for="(movie, index) in popularMovies" :key="movie.movie_id">
+                                    <td>
+                                        <span class="rank-badge" :class="getRankClass(index + 1)">
+                                            {{ index + 1 }}
+                                        </span>
+                                    </td>
+                                    <td>
+                                        <span class="movie-title">{{ movie.movie_id }}</span>
+                                        <div v-if="movie.title" class="movie-title">{{ movie.title }}</div>
+                                    </td>
+                                    <td>
+                                        <span style="font-weight: 600; color: #667eea;">{{ movie.rating_count || 'N/A' }}</span>
+                                    </td>
+                                    <td>{{ movie.avg_rating ? movie.avg_rating.toFixed(2) : 'N/A' }}</td>
+                                </tr>
+                            </tbody>
+                        </table>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const { createApp, ref, onMounted, computed } = Vue;
+
+        const API_BASE_URL = 'http://localhost:8080/api';
+
+        createApp({
+            setup() {
+                const activeTab = ref('recommendations');
+                const selectedUserId = ref('');
+                const userIdInput = ref('');
+                const limit = ref(10);
+                const loading = ref(false);
+                const error = ref('');
+                const userIds = ref([]);
+                const stats = ref(null);
+                const recommendations = ref([]);
+                const topRatedMovies = ref([]);
+                const popularMovies = ref([]);
+
+                const maxScore = computed(() => {
+                    if (recommendations.value.length === 0) return 1;
+                    return Math.max(...recommendations.value.map(r => r.score));
+                });
+
+                const getScorePercentage = (score) => {
+                    if (maxScore.value === 0) return 0;
+                    return (score / maxScore.value) * 100;
+                };
+
+                const getRankClass = (rank) => {
+                    if (rank === 1) return 'rank-1';
+                    if (rank === 2) return 'rank-2';
+                    if (rank === 3) return 'rank-3';
+                    return 'rank-default';
+                };
+
+                const handleError = (err) => {
+                    console.error('API Error:', err);
+                    if (err.response) {
+                        error.value = `请求错误: ${err.response.status} - ${err.response.statusText}`;
+                    } else if (err.request) {
+                        error.value = '无法连接到服务器，请确保Spring Boot服务已启动';
+                    } else {
+                        error.value = `错误: ${err.message}`;
+                    }
+                    loading.value = false;
+                };
+
+                const getStats = async () => {
+                    try {
+                        const response = await axios.get(`${API_BASE_URL}/recommendations/stats`);
+                        if (response.data.success) {
+                            stats.value = response.data.data;
+                        }
+                    } catch (err) {
+                        console.error('Failed to get stats:', err);
+                    }
+                };
+
+                const getUserIds = async () => {
+                    try {
+                        const response = await axios.get(`${API_BASE_URL}/recommendations/users`);
+                        if (response.data.success) {
+                            userIds.value = response.data.data || [];
+                        }
+                    } catch (err) {
+                        console.error('Failed to get user IDs:', err);
+                    }
+                };
+
+                const getRecommendations = async () => {
+                    const userId = userIdInput.value || selectedUserId.value;
+                    
+                    if (!userId) {
+                        error.value = '请选择或输入用户ID';
+                        return;
+                    }
+
+                    loading.value = true;
+                    error.value = '';
+
+                    try {
+                        const response = await axios.get(`${API_BASE_URL}/recommendations/user/${userId}`, {
+                            params: { limit: limit.value }
+                        });
+
+                        if (response.data.success) {
+                            recommendations.value = response.data.data || [];
+                            activeTab.value = 'recommendations';
+                        } else {
+                            error.value = response.data.message || '获取推荐失败';
+                        }
+                    } catch (err) {
+                        handleError(err);
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+
+                const getTopRated = async () => {
+                    loading.value = true;
+                    error.value = '';
+
+                    try {
+                        const response = await axios.get(`${API_BASE_URL}/recommendations/top-rated`, {
+                            params: { limit: limit.value }
+                        });
+
+                        if (response.data.success) {
+                            topRatedMovies.value = response.data.data || [];
+                        } else {
+                            error.value = response.data.message || '获取高评分电影失败';
+                        }
+                    } catch (err) {
+                        handleError(err);
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+
+                const getPopular = async () => {
+                    loading.value = true;
+                    error.value = '';
+
+                    try {
+                        const response = await axios.get(`${API_BASE_URL}/recommendations/popular`, {
+                            params: { limit: limit.value }
+                        });
+
+                        if (response.data.success) {
+                            popularMovies.value = response.data.data || [];
+                        } else {
+                            error.value = response.data.message || '获取热门电影失败';
+                        }
+                    } catch (err) {
+                        handleError(err);
+                    } finally {
+                        loading.value = false;
+                    }
+                };
+
+                onMounted(() => {
+                    getStats();
+                    getUserIds();
+                });
+
+                return {
+                    activeTab,
+                    selectedUserId,
+                    userIdInput,
+                    limit,
+                    loading,
+                    error,
+                    userIds,
+                    stats,
+                    recommendations,
+                    topRatedMovies,
+                    popularMovies,
+                    getScorePercentage,
+                    getRankClass,
+                    getRecommendations,
+                    getTopRated,
+                    getPopular
+                };
+            }
+        }).mount('#app');
+    </script>
+</body>
+</html>
